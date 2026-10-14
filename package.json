@@ -1,7 +1,7 @@
 {
   "name": "magicmaster-mcp",
-  "version": "0.3.1",
-  "description": "Magic Master MCP — audio mastering (LUFS/True Peak), Suno/Udio AI-fingerprint removal for AI agents. Thin stdio bridge to the hosted server https://magicmaster.pro/mcp",
+  "version": "0.3.2",
+  "description": "Magic Master MCP — audio mastering for AI agents: LUFS targets, True Peak limiting, album mastering, restoration, Suno/Udio AI-fingerprint removal. Thin stdio bridge to the hosted server https://magicmaster.pro/mcp",
   "bin": {
     "magicmaster-mcp": "bin/magicmaster-mcp.js"
   },
@@ -15,8 +15,13 @@
     "audio",
     "mastering",
     "lufs",
+    "true-peak",
+    "album-mastering",
+    "stem",
+    "restoration",
     "suno",
     "udio",
+    "ai-music",
     "music",
     "ai-agents"
   ],
