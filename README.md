@@ -1,5 +1,7 @@
 # Magic Master MCP — audio mastering for AI agents
 
+[![Magic Master — Audio Mastering MCP server](https://mcprush.com/badge/magic-master-audio-mastering-mcp/card.svg)](https://mcprush.com/to/magic-master-audio-mastering-mcp?ref=badge)
+
 Remote [MCP](https://modelcontextprotocol.io) server that lets Claude, ChatGPT, Cursor, VS Code, Claude Code, OpenAI Codex and any other MCP client **master audio**: hit a loudness (LUFS) target with True Peak limiting, remove the **Suno / Udio AI fingerprint**, compare presets on a 24-second preview, and master a whole album with consistent relative loudness. Results come back with measured numbers and a mastering passport in the chat.
 
 - Server: `https://magicmaster.pro/mcp` (streamable HTTP; protocol revisions `2026-07-28`, `2025-11-25`, `2025-06-18`)
