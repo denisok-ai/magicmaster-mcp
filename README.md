@@ -1,51 +1,49 @@
-# Magic Master MCP — audio mastering for AI agents
+# Magic Master MCP — мастеринг аудио для ИИ-агентов
 
-[![Magic Master — Audio Mastering MCP server](https://mcprush.com/badge/magic-master-audio-mastering-mcp/card.svg)](https://mcprush.com/to/magic-master-audio-mastering-mcp?ref=badge)
+Удалённый [MCP](https://modelcontextprotocol.io)-сервер, с которым Claude, ChatGPT, Cursor, VS Code, Claude Code, OpenAI Codex и любой другой MCP-клиент могут **мастерить аудио**: выводить трек на целевую громкость (LUFS) с ограничением True Peak, снимать **цифровой след Suno / Udio**, сравнивать пресеты на 24-секундном превью и мастерить целый альбом с сохранением относительной громкости. Результаты приходят с измеренными цифрами и «паспортом мастеринга» прямо в чат.
 
-Remote [MCP](https://modelcontextprotocol.io) server that lets Claude, ChatGPT, Cursor, VS Code, Claude Code, OpenAI Codex and any other MCP client **master audio**: hit a loudness (LUFS) target with True Peak limiting, remove the **Suno / Udio AI fingerprint**, compare presets on a 24-second preview, and master a whole album with consistent relative loudness. Results come back with measured numbers and a mastering passport in the chat.
+- Сервер: `https://magicmaster.pro/mcp` (streamable HTTP; редакции протокола `2026-07-28`, `2025-11-25`, `2025-06-18`)
+- Точка входа OAuth (для клиентов, которые не умеют передавать заголовки, например пользовательские коннекторы Claude Desktop и ChatGPT): `https://magicmaster.pro/mcp/oauth`
+- Плейбук для агентов: <https://magicmaster.pro/agents.md> · машинный манифест: <https://magicmaster.pro/agent.json> · OpenAPI (публичная часть): <https://magicmaster.pro/openapi-public.json>
+- Страница для людей (RU/EN): <https://magicmaster.pro/mcp>
+- Версия сервиса: 3.15.0 (её отдаёт `get_service_info`)
 
-- Server: `https://magicmaster.pro/mcp` (streamable HTTP; protocol revisions `2026-07-28`, `2025-11-25`, `2025-06-18`)
-- OAuth endpoint (for clients that cannot send headers, e.g. Claude Desktop custom connectors): `https://magicmaster.pro/mcp/oauth`
-- Agent playbook: <https://magicmaster.pro/agents.md> · machine manifest: <https://magicmaster.pro/agent.json> · OpenAPI (public subset): <https://magicmaster.pro/openapi-public.json>
-- Human page (RU/EN): <https://magicmaster.pro/mcp>
-- Service version: 3.15.0 (as reported by `get_service_info`)
+Ничего устанавливать не нужно: сервер работает в облаке. Этот репозиторий содержит инструкции по подключению и небольшой stdio-мост для клиентов, которые не умеют HTTP.
 
-Nothing to install: the server is hosted. This repository holds the connection recipes and a small stdio bridge for clients that cannot speak HTTP.
+## Инструменты
 
-## Tools
+Сервер предоставляет 11 инструментов. Описания ниже сокращены из живого ответа `tools/list`; главный источник — живой текст.
 
-The server exposes 11 tools. Descriptions below are condensed from the live `tools/list`; the live text is authoritative.
-
-| Tool | What it does | Cost |
+| Инструмент | Что делает | Стоимость |
 |---|---|---|
-| `get_service_info` | What Magic Master does, what is free, what costs a token, and where the rules live. Call once at the start of a session. | free |
-| `list_presets` | All 24 mastering presets with their target loudness in LUFS. Gives the exact keys that `master_track` and `batch_master` accept. | free |
-| `get_pricing` | Live token packs and payment methods (RUB). Prices are read live, not quoted from memory. | free |
-| `check_limits` | Token balance, free quota left and when it resets, upload cap, whether PRO modules are available. | free |
-| `analyze_track` | Integrated LUFS, sample peak, duration, sample rate and stereo correlation, without processing. True peak and loudness range come back from `get_job` after mastering. | free |
-| `clean_ai_trace` | Strips the Suno / Udio AI generator fingerprint; loudness and tone stay as they are. Returns a job id. | free |
-| `preview_styles` | Masters the middle 24 seconds in 2–6 presets at once and returns each one's loudness and a listen link. | free, 6 per day |
-| `master_track` | Masters one track. Costs 1 token when the account has a balance; otherwise it runs on the free quota without PRO modules. Returns a job id. Pass `dry_run=true` to see the price and effective settings first. | 1 token |
-| `batch_master` | Masters up to 10 tracks in one call with the same settings. `album_mode` (default `true`) keeps relative loudness between tracks. Returns one job id per track. | 1 token per track |
-| `get_job` | Status, progress and result metrics (`after_lufs`, `true_peak_db`, `lra`, `platform_ready`) for a mastering, cleanup or preview job. Includes a signed `download_url` when a master is done. | free |
-| `create_topup_link` | Prepares a token checkout for the human. The agent cannot complete the payment itself. | free |
+| `get_service_info` | Что делает Magic Master, что бесплатно, что стоит токен и где лежат правила. Вызывать один раз в начале сессии. | бесплатно |
+| `list_presets` | Все 24 пресета мастеринга с целевой громкостью в LUFS. Выдаёт точные ключи, которые принимают `master_track` и `batch_master`. | бесплатно |
+| `get_pricing` | Актуальные пакеты токенов и способы оплаты (в рублях). Цены читаются в момент запроса, а не берутся из памяти. | бесплатно |
+| `check_limits` | Баланс токенов, остаток бесплатной квоты и когда она обновится, лимит загрузки, доступность PRO-модулей. | бесплатно |
+| `analyze_track` | Интегральная громкость LUFS, пиковый уровень сэмпла, длительность, частота дискретизации и стереокорреляция — без обработки. True Peak и диапазон громкости приходят из `get_job` после мастеринга. | бесплатно |
+| `clean_ai_trace` | Снимает след генератора Suno / Udio; громкость и тембр остаются прежними. Возвращает идентификатор задачи. | бесплатно |
+| `preview_styles` | Мастерит средние 24 секунды сразу в 2–6 пресетах и возвращает громкость каждого и ссылку для прослушивания. | бесплатно, 6 в сутки |
+| `master_track` | Мастерит один трек. Стоит 1 токен, если на балансе аккаунта есть токены; иначе работает на бесплатной квоте без PRO-модулей. Возвращает идентификатор задачи. Передайте `dry_run=true`, чтобы сначала увидеть цену и действующие настройки. | 1 токен |
+| `batch_master` | Мастерит до 10 треков за один вызов с одинаковыми настройками. `album_mode` (по умолчанию `true`) сохраняет относительную громкость между треками. Возвращает по одному идентификатору задачи на трек. | 1 токен на трек |
+| `get_job` | Статус и результат задачи: громкость, true peak, диапазон громкости, готовность к площадке. Когда мастер готов, добавляет подписанную ссылку `download_url`. | бесплатно |
+| `create_topup_link` | Готовит для человека ссылку на покупку токенов. Агент не может провести оплату сам. | бесплатно |
 
-Typical flow: `analyze_track` → (`clean_ai_trace` for AI-generated tracks) → optionally `preview_styles` → `master_track` → poll `get_job`.
+Типичный порядок действий: `analyze_track` → (`clean_ai_trace` для треков, сгенерированных ИИ) → при необходимости `preview_styles` → `master_track` → опрос `get_job`.
 
-## Endpoints and authentication
+## Адреса и авторизация
 
-| Endpoint | Auth | Use it when |
+| Адрес | Авторизация | Когда использовать |
 |---|---|---|
-| `https://magicmaster.pro/mcp` | none, or `X-API-Key: mm_…` | you write the code, you use Claude Code / Cursor / VS Code / Codex with a header, or you only need the free tools |
-| `https://magicmaster.pro/mcp/oauth` | OAuth 2.1 (authorization code + PKCE `S256`, scope `mastering`) | your client cannot send custom headers (Claude Desktop, ChatGPT connectors) |
+| `https://magicmaster.pro/mcp` | не нужна или `X-API-Key: mm_…` | вы пишете код, используете Claude Code / Cursor / VS Code / Codex с заголовком или нужны только бесплатные инструменты |
+| `https://magicmaster.pro/mcp/oauth` | OAuth 2.1 (authorization code + PKCE `S256`, область `mastering`) | клиент не умеет передавать свои заголовки (Claude Desktop, коннекторы ChatGPT) |
 
-- Without any key, the free tools work on `/mcp`.
-- On `/mcp`, `Authorization: Bearer` means an **OAuth access token**. An account JWT sent there returns `401`, and it breaks even the free calls. Use `X-API-Key` on `/mcp`, or connect through `/mcp/oauth`.
-- `/mcp/oauth` answers an unauthenticated request with `401` and a `WWW-Authenticate` challenge pointing at `https://magicmaster.pro/.well-known/oauth-protected-resource`, so a compliant client starts the sign-in on its own.
-- OAuth metadata: `/.well-known/oauth-authorization-server`; dynamic client registration: `/oauth/register`. Access tokens last one hour; refresh tokens rotate on every use. Tokens are issued for the resource `https://magicmaster.pro/mcp` only.
-- API keys (`mm_…`) are issued in the profile after a token purchase; up to 10 active keys.
+- Без ключа бесплатные инструменты работают на `/mcp`.
+- На `/mcp` заголовок `Authorization: Bearer` означает **токен доступа OAuth**. JWT аккаунта, отправленный туда, получает `401` и ломает даже бесплатные вызовы. На `/mcp` используйте `X-API-Key` или подключайтесь через `/mcp/oauth`.
+- `/mcp/oauth` отвечает на запрос без авторизации кодом `401` и заголовком `WWW-Authenticate`, который указывает на `https://magicmaster.pro/.well-known/oauth-protected-resource`, поэтому совместимый клиент сам начнёт вход.
+- Метаданные OAuth: `/.well-known/oauth-authorization-server`; регистрация клиента: `/oauth/register`. Токены доступа живут один час; refresh-токены меняются при каждом использовании. Токены выдаются только для ресурса `https://magicmaster.pro/mcp`.
+- Ключи API (`mm_…`) выдаются в профиле после покупки токенов; активных ключей может быть до 10.
 
-## Install
+## Установка
 
 **Claude Code**
 
@@ -53,17 +51,17 @@ Typical flow: `analyze_track` → (`clean_ai_trace` for AI-generated tracks) →
 claude mcp add --transport http magicmaster https://magicmaster.pro/mcp
 ```
 
-Free tools work immediately. For the paid tools, add your key:
+Бесплатные инструменты работают сразу. Для платных добавьте ключ:
 
 ```bash
 claude mcp add --transport http magicmaster https://magicmaster.pro/mcp --header "X-API-Key: mm_YOUR_KEY"
 ```
 
-**Claude Desktop and claude.ai (custom connector, OAuth)**
+**Claude Desktop и claude.ai (пользовательский коннектор, OAuth)**
 
-Settings → Connectors → *Add custom connector* → URL `https://magicmaster.pro/mcp/oauth` → sign in on the consent page. Use `https://magicmaster.pro/mcp` if you only need the free tools.
+Settings → Connectors → *Add custom connector* → URL `https://magicmaster.pro/mcp/oauth` → войдите на странице согласия. Используйте `https://magicmaster.pro/mcp`, если нужны только бесплатные инструменты.
 
-**Claude Desktop through a stdio bridge** (if you prefer the config file)
+**Claude Desktop через stdio-мост** (если удобнее конфигурационный файл)
 
 ```json
 {
@@ -95,98 +93,92 @@ Settings → Connectors → *Add custom connector* → URL `https://magicmaster.
 url = "https://magicmaster.pro/mcp"
 ```
 
-**ChatGPT (Developer mode → Connectors → Create):** URL `https://magicmaster.pro/mcp/oauth`, authentication OAuth.
+**ChatGPT (Developer mode → Connectors → Create):** URL `https://magicmaster.pro/mcp/oauth`, авторизация OAuth.
 
-**stdio-only clients** — the npm package wraps the same bridge:
+**Клиенты только со stdio** — npm-пакет оборачивает тот же мост:
 
 ```json
 { "mcpServers": { "magicmaster": { "command": "npx", "args": ["-y", "magicmaster-mcp"] } } }
 ```
 
-The bridge points at `https://magicmaster.pro/mcp/oauth` by default. Set `MAGICMASTER_MCP_URL=https://magicmaster.pro/mcp` to use the anonymous endpoint instead.
+По умолчанию мост указывает на `https://magicmaster.pro/mcp/oauth`. Чтобы использовать анонимный адрес, задайте `MAGICMASTER_MCP_URL=https://magicmaster.pro/mcp`.
 
-One-click buttons: [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=magicmaster&config=eyJ1cmwiOiJodHRwczovL21hZ2ljbWFzdGVyLnByby9tY3AifQ==) · VS Code: `vscode:mcp/install?{"name":"magicmaster","type":"http","url":"https://magicmaster.pro/mcp"}`
+Кнопки установки в один клик: [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=magicmaster&config=eyJ1cmwiOiJodHRwczovL21hZ2ljbWFzdGVyLnByby9tY3AifQ==) · VS Code: `vscode:mcp/install?{"name":"magicmaster","type":"http","url":"https://magicmaster.pro/mcp"}`
 
 ## Docker
 
-For clients without Node, and for the Glama build that runs security checks:
+Для клиентов без Node, а также для сборки Glama, которая проверяет безопасность:
 
 ```bash
 docker build -t magicmaster-mcp .
 docker run -i --rm magicmaster-mcp
 ```
 
-The image holds only the bridge; the server itself stays hosted at `https://magicmaster.pro/mcp`. It is built from this repository (`npm ci`), so `mcp-remote` is baked in and the container needs only outbound HTTPS to `magicmaster.pro` at run time. The image defaults to the anonymous endpoint. To use OAuth (which also unlocks the paid tools), run it with `-e MAGICMASTER_MCP_URL=https://magicmaster.pro/mcp/oauth`.
+Образ содержит только мост; сам сервер остаётся в облаке по адресу `https://magicmaster.pro/mcp`. Образ собирается из этого репозитория (`npm ci`), поэтому `mcp-remote` вшит внутрь, и для работы контейнеру нужен только исходящий HTTPS до `magicmaster.pro`. По умолчанию образ использует анонимный адрес. Чтобы работать через OAuth (он же открывает платные инструменты), запустите его с `-e MAGICMASTER_MCP_URL=https://magicmaster.pro/mcp/oauth`.
 
-Build spec for a Glama release (the platform configures the recipe on its side, it does not read this Dockerfile):
+Параметры сборки для релиза в Glama (платформа задаёт рецепт у себя, Dockerfile она не читает):
 
-- build steps: `npm ci --omit=dev`
-- start command: `node bin/magicmaster-mcp.js`
-- environment: `MAGICMASTER_MCP_URL=https://magicmaster.pro/mcp`
+- шаги сборки: `npm ci --omit=dev`
+- команда запуска: `node bin/magicmaster-mcp.js`
+- окружение: `MAGICMASTER_MCP_URL=https://magicmaster.pro/mcp`
 
-## Free vs tokens
+## Бесплатно и токены
 
-- **Free, no account:** `analyze_track`, `clean_ai_trace`, `preview_styles` (6 per day), `get_job`, `get_pricing`, `list_presets`, `get_service_info`, `check_limits`, `create_topup_link`.
-- **Guest mastering (no account):** 3 basic masters per calendar month per IP. Basic means no PRO modules.
-- **Free account:** 1 master per UTC day (3 during the first 24 hours after sign-up). Also basic.
-- **Trial for agents:** registering an agent once (`POST /api/agents/register`, with the account's JWT as `Authorization: Bearer`) grants 3 full PRO masters and an API key. The MCP connector does not grant the trial; only that call does. See `agents.md`.
-- **Tokens:** 1 token = 1 full PRO master (any preset, all PRO modules, any export format). Tokens never expire. There are no subscriptions. Some packs include bonus tokens. Live packs and prices: `get_pricing` (RUB) or `GET https://magicmaster.pro/api/tokens/packages`.
-- **Payment needs the human.** An agent cannot complete a card payment. Call `create_topup_link`, hand the checkout link to the person, then poll `check_limits` until the balance is credited. A card issued outside Russia may be declined; see `https://magicmaster.pro/wallet`.
-- `master_track` and `batch_master` accept `dry_run=true`, which reports the price and the effective settings without spending anything.
+- **Бесплатно, без аккаунта:** `analyze_track`, `clean_ai_trace`, `preview_styles` (6 в сутки), `get_job`, `get_pricing`, `list_presets`, `get_service_info`, `check_limits`, `create_topup_link`.
+- **Гостевой мастеринг (без аккаунта):** 3 базовых мастера в календарный месяц с одного IP. «Базовый» значит без PRO-модулей.
+- **Бесплатный аккаунт:** 1 мастер в сутки по UTC (3 в первые 24 часа после регистрации). Тоже базовый.
+- **Пробный период для агентов:** регистрация агента один раз (`POST /api/agents/register` с JWT аккаунта в `Authorization: Bearer`) даёт 3 полных PRO-мастера и ключ API. Коннектор MCP пробный период не выдаёт, это делает только указанный вызов. См. `agents.md`.
+- **Токены:** 1 токен = 1 полный PRO-мастер (любой пресет, все PRO-модули, любой формат экспорта). Токены не сгорают, подписок нет. В некоторых пакетах есть бонусные токены. Актуальные пакеты и цены: `get_pricing` (в рублях) или `GET https://magicmaster.pro/api/tokens/packages`.
+- **Оплату проводит человек.** Агент не может провести платёж картой. Вызовите `create_topup_link`, передайте человеку ссылку на оплату и опрашивайте `check_limits`, пока баланс не пополнится. Карта, выпущенная вне России, может быть отклонена; см. `https://magicmaster.pro/wallet`.
+- `master_track` и `batch_master` принимают `dry_run=true`: они показывают цену и действующие настройки, ничего не списывая.
 
-## Formats, limits and retention
+## Форматы, лимиты и хранение
 
-- **Input** (from `agent.json`): `aac`, `aif`, `aiff`, `amr`, `flac`, `m4a`, `mp3`, `ogg`, `wav`, `webm`. Detection is by content.
-- **Output:** `wav`, `wav24`, `mp3`, `flac`, `opus`, `aac`. MP3 bitrates 128/192/256/320; Opus 128/192.
-- **Upload caps:** on the site and API, 160 MB without payment; after a token purchase up to 1000 MB (WAV). Through this MCP server, `master_track` and `batch_master` accept up to **100 MB per file** and `batch_master` up to **300 MB per call** (10 tracks). `check_limits` returns the effective per-channel ceiling (`max_upload_mb_via_mcp`).
-- **Audio source:** a public `https` URL (`audio_url`). Share links to Suno/Udio song pages, Google Drive and Dropbox are resolved to the file.
-- **Retention of finished masters:** guest results are kept only briefly (in memory); free accounts 1 day; after a token purchase 30 days. `get_job` returns a signed `download_url` for about an hour, which works without credentials.
-- **Typical time:** 20–60 s per master; up to 10 minutes for a long track with restoration. Poll `get_job`, or pass `webhook_url` to `master_track` to get a POST instead.
+- **Вход** (из `agent.json`): `aac`, `aif`, `aiff`, `amr`, `flac`, `m4a`, `mp3`, `ogg`, `wav`, `webm`. Формат определяется по содержимому.
+- **Выход:** `wav`, `wav24`, `mp3`, `flac`, `opus`, `aac`. Битрейты MP3 — 128/192/256/320; Opus — 128/192.
+- **Лимиты загрузки:** на сайте и в API — 160 МБ без оплаты; после покупки токенов — до 1000 МБ (WAV). Через этот MCP-сервер `master_track` и `batch_master` принимают до **100 МБ на файл**, а `batch_master` — до **300 МБ за вызов** (10 треков). `check_limits` возвращает действующий потолок для этого канала (`max_upload_mb_via_mcp`).
+- **Источник аудио:** публичная ссылка `https` (`audio_url`). Ссылки на страницы песен Suno/Udio, Google Drive и Dropbox превращаются в файл.
+- **Хранение готовых мастеров:** результаты гостей хранятся недолго (в памяти); у бесплатных аккаунтов — 1 день; после покупки токенов — 30 дней. `get_job` возвращает подписанный `download_url` примерно на час; по нему файл скачивается без авторизации.
+- **Время обработки:** 20–60 секунд на мастер; до 10 минут для длинного трека с реставрацией. Опрашивайте `get_job` или передайте `webhook_url` в `master_track`, чтобы получить POST-уведомление.
 
-## Mastering options
+## Настройки мастеринга
 
-- **Presets** (24, from `list_presets`): e.g. `standard` (−14 LUFS), `edm` (−9), `pop` (−12), `hiphop` (−13), `podcast` (−16), `unlimiter` (−12), `voice` (−16), `audiobook` (−19). Use `preview_styles` to compare two to six of them on 24 seconds for free.
-- **Target loudness:** `target_lufs` overrides the preset, e.g. `-14` for Spotify. True Peak limiting follows ITU-R BS.1770-5.
-- **Output:** `out_format`, `bitrate`, `dither_type` (`tpdf`, `ns_e`, `ns_itu`, for 16-bit WAV).
-- **Density:** `intensity` from 0.5 (gentler) to 1.5 (denser); 1.0 is the preset as designed.
-- **Restoration:** `restore_dynamics` opens up a brickwalled source before mastering (pairs with the `unlimiter` preset). `denoise_strength` (0–1) sets noise reduction; 0 disables it. The web restoration page also lists de-hum and de-click steps, which the MCP tools do not expose by name.
-- **Suno / Udio cleanup:** `remove_watermark=true` on `master_track` and `batch_master` also removes the AI fingerprint, free of charge. The standalone tool is `clean_ai_trace`.
-- **Album mode:** `batch_master` with `album_mode` (default `true`): the loudest track hits the target and the others keep their offsets, so a quiet interlude is not inflated to single level. Use `album_mode=false` for unrelated singles.
+- **Пресеты** (24, из `list_presets`): например, `standard` (−14 LUFS), `edm` (−9), `pop` (−12), `hiphop` (−13), `podcast` (−16), `unlimiter` (−12), `voice` (−16), `audiobook` (−19). Сравнить от двух до шести из них на 24 секундах можно бесплатно через `preview_styles`.
+- **Целевая громкость:** `target_lufs` переопределяет пресет, например `-14` для Spotify. Ограничение True Peak соответствует ITU-R BS.1770-5.
+- **Вывод:** `out_format`, `bitrate`, `dither_type` (`tpdf`, `ns_e`, `ns_itu`, для 16-битного WAV).
+- **Плотность:** `intensity` от 0.5 (мягче) до 1.5 (плотнее); 1.0 — пресет как задумано.
+- **Реставрация:** `restore_dynamics` раскрывает «запиленный» (brickwalled) источник перед мастерингом и работает в паре с пресетом `unlimiter`. `denoise_strength` (0–1) задаёт шумоподавление; 0 его отключает. На веб-странице реставрации есть также шаги подавления гула и щелчков, которых в MCP-инструментах по имени нет.
+- **Очистка Suno / Udio:** `remove_watermark=true` в `master_track` и `batch_master` тоже снимает след ИИ, бесплатно. Отдельный инструмент — `clean_ai_trace`.
+- **Режим альбома:** `batch_master` с `album_mode` (по умолчанию `true`): самый громкий трек попадает в цель, остальные сохраняют свои отступы, так что тихий интерлюд не поднимается до уровня одиночного трека. Для не связанных между собой синглов используйте `album_mode=false`.
 
-## What is not in MCP
+## Чего нет в MCP
 
-These features are on the website (or in the API) but are **not MCP tools**:
+Эти функции есть на сайте (или в API), но **не являются инструментами MCP**:
 
-- Stem mastering (2–8 stems combined and mastered as one track): API `POST /api/v2/master/stems`, 1 token.
-- Free vocal removal and stem split on the web: <https://magicmaster.pro/stems-separation> (free; a free account gets four stems).
-- Key changer, −6…+6 semitones, free: <https://magicmaster.pro/tools/key-changer>.
-- Audio cutter, free: <https://magicmaster.pro/tools/audio-cutter>.
-- Clipping check (free) and De-clipper: <https://magicmaster.pro/declipper>.
-- Release-ready check: <https://magicmaster.pro/release-ready>. **Not launched yet**: requests are open, nothing is charged.
-- Mixing with a live engineer: <https://magicmaster.pro/mixing-engineer>. **Not launched yet**: requests are open, nothing is charged.
+- Мастеринг стемов (от 2 до 8 стемов сводятся и мастерятся как один трек): API `POST /api/v2/master/stems`, 1 токен.
+- Бесплатное удаление вокала и разделение на стемы на сайте: <https://magicmaster.pro/stems-separation> (бесплатно; бесплатный аккаунт получает четыре стема).
+- Смена тональности, −6…+6 полутонов, бесплатно: <https://magicmaster.pro/tools/key-changer>.
+- Бесплатная нарезка аудио: <https://magicmaster.pro/tools/audio-cutter>.
+- Проверка клиппинга (бесплатно) и де-клиппер: <https://magicmaster.pro/declipper>.
+- Проверка готовности к релизу: <https://magicmaster.pro/release-ready>. **Ещё не запущено**: заявки принимаются, ничего не списывается.
+- Сведение с живым инженером: <https://magicmaster.pro/mixing-engineer>. **Ещё не запущено**: заявки принимаются, ничего не списывается.
 
-## Links
+## Ссылки
 
-Terms <https://magicmaster.pro/terms> · Privacy <https://magicmaster.pro/privacy> · Pricing <https://magicmaster.pro/pricing> · Developer API <https://magicmaster.pro/developers> · Support support@magicmaster.pro
+Условия <https://magicmaster.pro/terms> · Конфиденциальность <https://magicmaster.pro/privacy> · Цены <https://magicmaster.pro/pricing> · API для разработчиков <https://magicmaster.pro/developers> · Поддержка support@magicmaster.pro
 
 ---
 
-## Changelog
+## История версий
 
 ### 0.3.2
 
-- Tool list documented as the live 11 tools: adds `preview_styles` (free comparison, 6 per day) and `batch_master` (album mode, up to 10 tracks per call); both were missing from the 0.3.0 README.
-- README: Codex, Claude Code with API key header, and OAuth details (`/mcp/oauth`, PKCE, scope `mastering`) added; limits and formats taken from the live manifest.
-- Bridge (`bin/magicmaster-mcp.js`) uses the bundled `mcp-remote` dependency when it is installed; it falls back to `npx` only when it is not.
-- Package metadata: description and keywords extended.
+- Список инструментов приведён к живым 11 инструментам: добавлены `preview_styles` (бесплатное сравнение, 6 в сутки) и `batch_master` (режим альбома, до 10 треков за вызов); в README версии 0.3.0 их не было.
+- README: добавлены Codex, подключение Claude Code с заголовком API-ключа и подробности OAuth (`/mcp/oauth`, PKCE, область `mastering`); лимиты и форматы взяты из живого манифеста.
+- Мост (`bin/magicmaster-mcp.js`) использует поставляемый `mcp-remote`, если он установлен; `npx` — только как запасной вариант.
+- Метаданные пакета: расширены описание и ключевые слова.
 
 ---
 
-### По-русски
-
-Удалённый MCP-сервер Magic Master для AI-агентов и клиентов вроде Claude, ChatGPT, Cursor, VS Code, Claude Code и Codex. Он выводит трек на целевую громкость (LUFS) с ограничением True Peak, снимает цифровой след Suno/Udio, сравнивает пресеты на 24-секундном отрывке и мастерит целый альбом с сохранением относительной громкости. Ставить ничего не нужно — адрес `https://magicmaster.pro/mcp`.
-
-- **Бесплатно:** анализ, снятие следа ИИ, сравнение пресетов (6 раз в сутки), статус задач, цены и лимиты.
-- **Платно:** 1 токен = 1 полный PRO-мастеринг. Токены не сгорают, подписок нет. Актуальные цены — инструмент `get_pricing` (в рублях). Оплату проводит человек по ссылке из `create_topup_link`.
-- **Подключение:** Claude Code — `claude mcp add --transport http magicmaster https://magicmaster.pro/mcp`; Claude Desktop и claude.ai — пользовательский коннектор на `https://magicmaster.pro/mcp/oauth`.
-- Подробности и подключение по-русски: <https://magicmaster.pro/mcp>. Поддержка: support@magicmaster.pro.
+English-speaking users: the server speaks English to English clients;
+this page is in Russian.
